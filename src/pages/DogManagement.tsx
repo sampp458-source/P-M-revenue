@@ -986,6 +986,7 @@ export function PetManagementPage() {
       />
       <CustomerProfileModal
         customerId={profileCustomerId}
+        onDeleted={() => void loadData()}
         onClose={() => {
           setProfileCustomerId(null);
           clearProfileParam("customerId");

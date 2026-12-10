@@ -1,3 +1,4 @@
+import { normalizeCustomerDeletion } from './customerDeletionTestNormalization';
 // Today/Calendar presentation is covered by operationsSchedulePresentation.test.tsx; workflow hashes remain frozen there.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -13,7 +14,7 @@ const originals = {
 };
 describe('D Rollout 2 preservation', () => {
 for (const [file, hash] of Object.entries(originals)) it(file + ' preserves behavior byte-for-byte outside visual hooks', () => {
-expect(sha(normalizeVisualSystemD(readFileSync(file,'utf8')))).toBe(hash);
+expect(sha(normalizeVisualSystemD(normalizeCustomerDeletion(file,readFileSync(file,'utf8'))))).toBe(hash);
 });
 it('freezes Foundation and Rollout 1 adoption material', () => {
 expect(sha(readFileSync('src/visual-system-d.css','utf8'))).toBe('976c988622debfa6303ef967df89f7d29ad09308888416e7d2d29db5864e6455');

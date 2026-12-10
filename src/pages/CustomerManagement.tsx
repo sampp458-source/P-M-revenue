@@ -29,6 +29,9 @@ import {
   loadCustomerDogDirectory,
   type CustomerDogDirectoryData,
 } from "./customerDogDirectory";
+import { useAuth } from "../auth/AuthContext";
+import { CustomerDeleteAction } from "./CustomerDeleteAction";
+import { CustomerDeleteModal } from "./CustomerDeleteModal";
 import { CustomerProfileModal } from "./CustomerProfileModal";
 
 const pageSize = 20;
@@ -39,6 +42,9 @@ const recentDateLabel = (value: string) => {
 };
 
 export function CustomerManagementPage() {
+  const { profile } = useAuth();
+  const canDeleteCustomer = profile?.role === "admin" && profile.isActive && profile.accountStatus === "active";
+  const [deletingCustomerId, setDeletingCustomerId] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -115,6 +121,12 @@ export function CustomerManagementPage() {
     if (customerId) next.set("customerId", customerId);
     else next.delete("customerId");
     setSearchParams(next, { replace: true });
+  };
+
+  const handleCustomerDeleted = () => {
+    setDeletingCustomerId(null);
+    setPage(1);
+    void load();
   };
 
   const dogManagementPath = operations ? "/operations/customers" : "/customers";
@@ -237,6 +249,7 @@ export function CustomerManagementPage() {
                             <Eye size={15} />
                             프로필
                           </Button>
+                          {canDeleteCustomer && <CustomerDeleteAction name={customer.name || "이름 미등록"} onDelete={() => setDeletingCustomerId(customer.id)} />}
                         </td>
                       </tr>
                     ),
@@ -271,7 +284,7 @@ export function CustomerManagementPage() {
                       available={data?.serviceStatusAvailable}
                       hideEmpty
                     />
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                       <span className="text-xs text-text-muted">
                         {recentUse ? `최근 이용 ${recentDateLabel(recentUse.occurredOn)} · ${customerDogServiceLabel(recentUse.domain)} · ${recentUse.dogName}` : "최근 이용 없음"}
                       </span>
@@ -282,6 +295,7 @@ export function CustomerManagementPage() {
                       >
                         프로필
                       </Button>
+                      {canDeleteCustomer && <CustomerDeleteAction name={customer.name || "이름 미등록"} onDelete={() => setDeletingCustomerId(customer.id)} />}
                     </div>
                   </article>
                 ),
@@ -308,6 +322,7 @@ export function CustomerManagementPage() {
       </div>
       <CustomerProfileModal
         customerId={selectedCustomerId}
+        onDeleted={handleCustomerDeleted}
         onClose={() => setCustomerProfile(null)}
         onOpenDog={(dogId) =>
           navigate(`${dogManagementPath}?dogId=${encodeURIComponent(dogId)}`)
@@ -318,6 +333,7 @@ export function CustomerManagementPage() {
           )
         }
       />
+      {canDeleteCustomer && deletingCustomerId && <CustomerDeleteModal key={deletingCustomerId} customerId={deletingCustomerId} onClose={() => setDeletingCustomerId(null)} onDeleted={handleCustomerDeleted} />}
     </>
   );
 }

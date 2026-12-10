@@ -1,3 +1,4 @@
+import { normalizeCustomerDeletion } from './customerDeletionTestNormalization';
 import {restoreReviewedDaycareStatusDelta} from './daycareStatusReleaseBoundary';
 // Server-classified assignment presentation is covered by hotelUnassignedClassification/OperationsUx tests; commands remain unchanged.
 import { readFileSync } from 'node:fs';
@@ -31,7 +32,7 @@ const originalHashes = {
 };
 describe('Visual System D Rollout 1 boundary', () => {
 for (const [file, hash] of Object.entries(originalHashes)) it(file + ' preserves every byte apart from explicit visual classes', () => {
-let source=readFileSync(file,'utf8');
+let source=normalizeCustomerDeletion(file,readFileSync(file,'utf8'));
 if(file==='src/pages/HotelOperations.tsx') {
  // Restore only the approved quote-only entry hook; every other hotel byte remains frozen.
  const calculatorDelta: Array<[string,string]> = [

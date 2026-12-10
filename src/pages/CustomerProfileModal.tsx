@@ -1,4 +1,6 @@
 import {GuardianMessageShortcut} from "../guardianMessages/GuardianMessageShortcut";
+import { useAuth } from "../auth/AuthContext";
+import { CustomerDeleteModal } from "./CustomerDeleteModal";
 import { CalendarDays, Dog, Eye, Phone, Plus, UserRound, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -54,12 +56,17 @@ export function CustomerProfileModal({
   onClose,
   onOpenDog,
   onAddDog,
+  onDeleted,
 }: {
   customerId: string | null;
   onClose: () => void;
   onOpenDog: (dogId: string) => void;
   onAddDog: (customerId: string) => void;
+  onDeleted?: () => void;
 }) {
+  const { profile } = useAuth();
+  const canDeleteCustomer = profile?.role === "admin" && profile.isActive && profile.accountStatus === "active";
+  const [deleting, setDeleting] = useState(false);
   const [data, setData] = useState<CustomerDogDirectoryData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -105,6 +112,7 @@ export function CustomerProfileModal({
 
   useEffect(() => {
     setFamilyBookingOpen(false);
+    setDeleting(false);
     setFamilyBookings([]);
     setSelectedFamilyBookingId(null);
     setFamilyBookingDetailsOpen(false);
@@ -139,6 +147,10 @@ export function CustomerProfileModal({
   const selectedFamilyBooking = familyBookings.find(
     (booking) => booking.id === selectedFamilyBookingId,
   ) ?? familyBookings[0] ?? null;
+
+  if (canDeleteCustomer && deleting && customer) {
+    return <CustomerDeleteModal key={customer.id} customerId={customer.id} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); onDeleted?.(); onClose(); }} />;
+  }
 
   return (
     <Modal
@@ -218,6 +230,8 @@ export function CustomerProfileModal({
             onClose={() => setDaycareOpen(false)}
             onSaved={() => setReloadKey((value) => value + 1)}
           />
+
+          {canDeleteCustomer && <div className="flex justify-end"><Button variant="danger" onClick={() => setDeleting(true)}>보호자 정보 삭제</Button></div>}
 
           {selectedFamilyBooking ? (
             <ProfileSection
