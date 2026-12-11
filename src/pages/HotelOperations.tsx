@@ -536,14 +536,22 @@ export function HotelOperationsPage() {
     setUnassignedSharedGroupsError("");
     setUnassignedSharedGroupsLoading(true);
     try {
-      const groups = await sharedHotelRoomRepository.listUnassigned(date);
+      const [selected, future] = await Promise.allSettled([
+        sharedHotelRoomRepository.listUnassigned(date),
+        date < seoulDateKey() ? Promise.resolve([]) : sharedHotelRoomRepository.listFutureUnassigned(date),
+      ]);
       if (loadSequence !== sharedGroupLoadSequenceRef.current) return;
-      setUnassignedSharedGroups(groups);
-    } catch {
-      if (loadSequence !== sharedGroupLoadSequenceRef.current) return;
-      setUnassignedSharedGroupsError(
-        "함께 투숙 미배정 예약을 불러오지 못했습니다.",
-      );
+      setUnassignedSharedGroups([
+        ...(selected.status === "fulfilled" ? selected.value : []),
+        ...(future.status === "fulfilled" ? future.value : []),
+      ]);
+      if (selected.status === "rejected" || future.status === "rejected") {
+        setUnassignedSharedGroupsError(
+          selected.status === "rejected"
+            ? "함께 투숙 미배정 예약을 모두 불러오지 못했습니다."
+            : "향후 함께 투숙 미배정 예약을 불러오지 못했습니다.",
+        );
+      }
     } finally {
       if (loadSequence === sharedGroupLoadSequenceRef.current) {
         setUnassignedSharedGroupsLoading(false);

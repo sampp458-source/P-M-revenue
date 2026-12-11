@@ -22,6 +22,8 @@ export const sharedHotelRoomRepository: SharedHotelRoomRepositoryContract = {
       "get_unassigned_shared_hotel_room_groups",
       { p_date: date },
     ),
+  listFutureUnassigned: (date) =>
+    rpc<UnassignedSharedRoomGroup[]>("get_future_unassigned_shared_hotel_room_groups", { p_date: date }),
   listForDate: (date) =>
     rpc<SharedHotelOccupancy[]>("get_hotel_shared_room_occupancies", {
       p_date: date,

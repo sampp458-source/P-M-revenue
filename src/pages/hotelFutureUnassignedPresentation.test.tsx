@@ -100,7 +100,9 @@ describe("future unassigned presentation identity and scope",()=>{
   fireEvent.click(screen.getByRole("button",{name:"접기"}));expect(screen.queryByTestId("hotel-room-board-stay-메리")).not.toBeInTheDocument();
  });
  it("B: future Shared stays group-level, deduplicated by group id",()=>{
-  const g=group();view([future("member")],[g,g]);
+  const first=group("2026-12-30T15:00:00Z");
+  const g={...first,dogCount:2,dogMembers:[...first.dogMembers,{...first.dogMembers[0],hotelStayId:"member-2",dogName:"함께견2"}]};
+  view([future("member"),future("member-2")],[g,g]);
   expect(attention([future("member")],[g,g])).toHaveLength(0);
   expect(screen.getByRole("button",{name:"접기"})).toHaveAttribute("aria-expanded","true");
   expect(screen.getAllByTestId("hotel-room-board-unassigned-shared-group")).toHaveLength(1);

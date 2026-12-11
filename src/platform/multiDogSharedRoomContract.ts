@@ -94,6 +94,7 @@ export interface SharedHotelCancellationResult {
 
 export interface SharedHotelRoomRepositoryContract {
   listUnassigned(date: string): Promise<readonly UnassignedSharedRoomGroup[]>;
+  listFutureUnassigned(date: string): Promise<readonly UnassignedSharedRoomGroup[]>;
   listForDate(date: string): Promise<readonly SharedHotelOccupancy[]>;
   get(occupancyId: string): Promise<SharedHotelOccupancy>;
   create(sharedRoomGroupId: string, roomId: string, requestId: string): Promise<SharedHotelOccupancy>;

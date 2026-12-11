@@ -3,12 +3,12 @@ import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library
 import '@testing-library/jest-dom/vitest';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {MemoryRouter} from 'react-router-dom';
-const m=vi.hoisted(()=>({snapshot:vi.fn(),history:vi.fn(),completed:vi.fn(),event:vi.fn(),shared:vi.fn(),unassigned:vi.fn(),daycare:vi.fn(),profile:{id:'local-test-user',role:undefined as 'admin' | undefined}}));
+const m=vi.hoisted(()=>({snapshot:vi.fn(),history:vi.fn(),completed:vi.fn(),event:vi.fn(),shared:vi.fn(),unassigned:vi.fn(),futureUnassigned:vi.fn(),daycare:vi.fn(),profile:{id:'local-test-user',role:undefined as 'admin' | undefined}}));
 vi.mock('../auth/AuthContext',()=>({useAuth:()=>({profile:m.profile})}));
 vi.mock('./hotelOperationsRepository',async original=>({...await original<typeof import('./hotelOperationsRepository')>(),fetchHotelOperationsSnapshot:m.snapshot,fetchHotelEventRoomProjections:m.event}));
 vi.mock('./hotelHistoricalBoardRepository',()=>({fetchHistoricalBoard:m.history}));
 vi.mock('./sharedHotelHistoryRepository',()=>({fetchCompletedSharedStays:m.completed}));
-vi.mock('../platform/multiDogSharedRoomRepository',()=>({sharedHotelRoomRepository:{listForDate:m.shared,listUnassigned:m.unassigned}}));
+vi.mock('../platform/multiDogSharedRoomRepository',()=>({sharedHotelRoomRepository:{listForDate:m.shared,listUnassigned:m.unassigned,listFutureUnassigned:m.futureUnassigned}}));
 vi.mock('./daycareOperationsRepository',async original=>({...await original<typeof import('./daycareOperationsRepository')>(),fetchDaycareOperationsForDate:m.daycare}));
 vi.mock('./operationsScheduleRepository',async original=>({...await original<typeof import('./operationsScheduleRepository')>(),seoulDateKey:()=> '2032-01-03',fetchOperationScheduleOptions:async()=>({calendars:[],scheduleTypes:[],assignees:[],customers:[],dogs:[]}),fetchCurrentOperationRole:async()=> 'admin'}));
 vi.mock('./LongStayOperationsPanel',()=>({LongStayOperationsPanel:()=>null}));
@@ -18,7 +18,7 @@ import {HotelOperationsPage} from './HotelOperations';
 const snapshot=(date:string)=>({date,roomTypes:[],rooms:[],settings:null,stays:[],unassignedFuture:[]});
 function deferred<T>() {let resolve!:(v:T)=>void;let reject!:(e:Error)=>void;const promise=new Promise<T>((r,j)=>{resolve=r;reject=j;});return {promise,resolve,reject};}
 afterEach(()=>{cleanup();vi.clearAllMocks();});
-beforeEach(()=>{m.snapshot.mockImplementation(async date=>snapshot(date));m.history.mockImplementation(async date=>({selectedDate:date,unavailable:[]}));m.completed.mockResolvedValue([]);m.event.mockResolvedValue(new Map());m.shared.mockResolvedValue([]);m.unassigned.mockResolvedValue([]);m.daycare.mockResolvedValue([]);});
+beforeEach(()=>{m.snapshot.mockImplementation(async date=>snapshot(date));m.history.mockImplementation(async date=>({selectedDate:date,unavailable:[]}));m.completed.mockResolvedValue([]);m.event.mockResolvedValue(new Map());m.shared.mockResolvedValue([]);m.unassigned.mockResolvedValue([]);m.futureUnassigned.mockResolvedValue([]);m.daycare.mockResolvedValue([]);});
 it('keeps current hotel operations but no longer shows the three one-off historical admin launchers',async()=>{
  m.profile.role='admin';
  try {

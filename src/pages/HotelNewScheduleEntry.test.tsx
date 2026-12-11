@@ -34,7 +34,7 @@ vi.mock("./hotelHistoricalBoardRepository", () => ({
 }));
 vi.mock("./sharedHotelHistoryRepository", () => ({ fetchCompletedSharedStays: async () => [] }));
 vi.mock("../platform/multiDogSharedRoomRepository", () => ({
-  sharedHotelRoomRepository: { listForDate: async () => [], listUnassigned: async () => [] },
+  sharedHotelRoomRepository: { listForDate: async () => [], listUnassigned: async () => [], listFutureUnassigned: async () => [] },
 }));
 vi.mock("./daycareOperationsRepository", async (original) => ({
   ...await original<typeof import("./daycareOperationsRepository")>(),
