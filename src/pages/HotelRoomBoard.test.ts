@@ -631,3 +631,21 @@ describe("Hotel Room Board", () => {
     expect(page).toContain("showSupportDetails ? (");
   });
 });
+
+
+describe('today assigned arrival visibility', () => {
+  it('keeps a 15:30 assigned arrival visible before its interval starts', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-08-13T05:19:00Z'));
+    try {
+      const base = allocatedStay();
+      const incoming = allocatedStay({dogName:'합성 예정견', roomAllocations:base.roomAllocations.map(item=>({...item,allocatedFrom:'2026-08-13T06:30:00Z'})), scheduleEvents:base.scheduleEvents.map(item=>item.eventKind==='check_in'?{...item,schedule:{...item.schedule,startsAt:'2026-08-13T06:30:00Z'}}:item)});
+      const markup = renderToStaticMarkup(createElement(HotelRoomBoard, {
+        snapshot:snapshot([incoming]),selectedDate:'2026-08-13',selectedDateIsToday:true,dateMode:'TODAY',processing:false,
+        allowCrossTypeChange:false,onOpenStay:()=>undefined,onDropStay:()=>undefined,onUnassignStay:()=>undefined,
+      }));
+      expect(markup).toContain('hotel-assigned-arrival-stay-1');
+      expect(markup).toContain('합성 예정견');
+      expect(hotelRoomBoardOccupiesRoom(incoming,'2026-08-13T05:19:00Z')).toBe(false);
+    } finally {vi.useRealTimers();}
+  });
+});

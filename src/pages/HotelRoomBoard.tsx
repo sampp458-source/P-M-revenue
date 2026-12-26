@@ -1,3 +1,4 @@
+import { hotelAssignedArrivals, hotelAssignedArrivalLabel } from "./hotelAssignedArrivals";
 import { daycareBoardKey, daycareCanDropOnRoom, daycareIsBoardArrival, daycareNeedsBoardAssignment } from "./daycareBoardAssignment";
 import { daycareDogNames } from "./daycareReservationPresentation";
 import { HotelMobileWorkspaceNavigation } from './HotelOperationsWorkspace';
@@ -873,6 +874,7 @@ function UnassignedSharedRoomCard({
 type CurrentRoomCellProps = {
   room: HotelRoomSnapshot;
   stays: HotelStay[];
+  plannedArrivals: HotelStay[];
   sharedOccupancy: SharedHotelOccupancy | null;
   daycareReservation: DaycareReservation | null;
   staysById: ReadonlyMap<string, HotelStay>;
@@ -925,6 +927,7 @@ function RoomCell(props: CurrentRoomCellProps | HistoricalRoomCellProps) {
   const {
   room,
   stays,
+  plannedArrivals,
   sharedOccupancy,
   daycareReservation,
   staysById,
@@ -1139,9 +1142,18 @@ function RoomCell(props: CurrentRoomCellProps | HistoricalRoomCellProps) {
         </div>
       ) : (
         <div className={cn("flex min-h-8 items-center justify-center px-2 text-center font-medium text-slate-400/70", mobile ? "text-xs" : "text-[9px]")}>
-          빈 호실
+          {plannedArrivals.length ? "현재 점유 없음" : "빈 호실"}
         </div>
       )}
+
+      {plannedArrivals.map(stay => <button key={stay.id} type="button"
+        data-testid={`hotel-room-planned-${stay.id}`}
+        className="mt-2 block min-h-11 w-full min-w-0 rounded-lg border border-dashed border-indigo-300 bg-indigo-50 px-2 py-2 text-left"
+        onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}
+        onClick={() => onOpenStay(stay.id)}>
+        <b className="block break-words text-sm text-indigo-950">{stay.dogName}</b>
+        <span className="block text-xs text-indigo-800">{hotelAssignedArrivalLabel(stay)}</span>
+      </button>)}
 
       <div
         aria-hidden={!isHoveredDropTarget}
@@ -1409,6 +1421,16 @@ export function HotelRoomBoard({
       .map((reservation) => [reservation.roomAllocation!.roomId, reservation])),
     [boardInstant, daycareReservations, roomStays, selectedDateIsToday, sharedByRoom, staysById],
   );
+  // Presentation only: never feed pending arrivals into physical occupancy or drop eligibility.
+  const assignedArrivals = useMemo(() => selectedDateIsToday
+    ? hotelAssignedArrivals(allKnownStays, sharedOccupancies, selectedDate)
+    : new Map<string, HotelStay[]>(), [allKnownStays, sharedOccupancies, selectedDate, selectedDateIsToday]);
+  const additionalArrivals = (roomId: string) => {
+    const visibleIds = new Set(daycareByRoom.has(roomId) ? [] : sharedByRoom.has(roomId)
+      ? sharedByRoom.get(roomId)!.members.filter(member => member.status === 'active').map(member => member.hotelStayId)
+      : (roomStays.get(roomId) ?? []).map(stay => stay.id));
+    return (assignedArrivals.get(roomId) ?? []).filter(stay => !visibleIds.has(stay.id));
+  };
   const activeRooms = useMemo(
     () =>
       snapshot.rooms
@@ -1897,6 +1919,7 @@ export function HotelRoomBoard({
       key={room.id}
       room={physicalRoom}
       stays={roomStays.get(room.id) ?? []}
+      plannedArrivals={additionalArrivals(room.id)}
       sharedOccupancy={sharedByRoom.get(room.id) ?? null}
       daycareReservation={daycareByRoom.get(room.id) ?? null}
       staysById={staysById}
@@ -2033,22 +2056,25 @@ export function HotelRoomBoard({
     const shared = readOnly ? undefined : sharedByRoom.get(room.id);
     const daycare = readOnly ? undefined : daycareByRoom.get(room.id);
     const occupants = readOnly ? [] : roomStays.get(room.id) ?? [];
-    const people = history ? history.segments.map(segment => ({id:segment.stayId,name:segment.dogName,status:segment.selectedDayEvents.includes('check_out')?'당일 퇴실':segment.selectedDayEvents.includes('check_in')?'당일 입실':'투숙 기록'}))
+    const pending = readOnly ? [] : additionalArrivals(room.id);
+    const currentPeople = history ? history.segments.map(segment => ({id:segment.stayId,name:segment.dogName,status:segment.selectedDayEvents.includes('check_out')?'당일 퇴실':segment.selectedDayEvents.includes('check_in')?'당일 입실':'투숙 기록'}))
       : daycare ? [{id:daycare.operationScheduleId,name:daycareDogNames(daycare),status:`데이케어 · ${daycareOperationalStatus(daycare)?.label ?? '확인 필요'}`}]
       : shared ? shared.members.filter(member=>member.status==='active').map(member=>({id:member.hotelStayId,name:member.dogName,status:staysById.get(member.hotelStayId)?floorplanStayStatus(staysById.get(member.hotelStayId)!):'일정 확인'}))
       : occupants.map(stay=>({id:stay.id,name:stay.dogName,status:floorplanStayStatus(stay)}));
+    const people = [...currentPeople, ...pending.map(stay => ({id: stay.id, name: stay.dogName, status: hotelAssignedArrivalLabel(stay)}))];
     const phase = history ? historicalRoomPhase(history.segments) : roomBoardRoomStage(occupants,shared??null,daycare??null,staysById,selectedDate);
     const emptyLabel = readOnly ? '확인된 기록 없음' : '빈 호실';
     const label = `${name} · ${people.map(item=>`${item.name} ${item.status}`).join(' · ') || emptyLabel}${shared ? ' · 함께 투숙 · 객실 1실' : ''} · 상세 보기`;
-    return <button type="button" className="hotel-floorplan-room" data-testid={`hotel-room-board-room-${room.id}`} data-room-phase={phase??'empty'} data-room-content={people.length?'occupied':'empty'} aria-label={label} title={label} onClick={()=>{
-      if(shared) onOpenSharedOccupancy(shared.id);
+    return <button type="button" className="hotel-floorplan-room" data-testid={`hotel-room-board-room-${room.id}`} data-room-phase={phase??'empty'} data-room-content={currentPeople.length?'occupied':'empty'} data-planned-arrival-count={pending.length} aria-label={label} title={label} onClick={()=>{
+      if(pending.length && currentPeople.length) setRoomDetailId(room.id);
+      else if(shared) onOpenSharedOccupancy(shared.id);
       else if(!daycare && people.length===1) onOpenStay(people[0].id);
       else setRoomDetailId(room.id);
     }}>
       <strong>{name}</strong>
       {people.length ? people.slice(0,2).map((item,index)=><span className="hotel-floorplan-dog" key={`${item.id}-${index}`}><b>{item.name}</b><small>{item.status}</small></span>) : <span className="hotel-floorplan-empty">{emptyLabel}</span>}
       {people.length>2 ? <small>외 {people.length-2}마리 · 상세</small> : null}
-      {shared ? <small>{people.length}마리 · 1실</small> : null}
+      {shared ? <small>{currentPeople.length}마리 · 1실</small> : null}
     </button>;
   };
   const detailRoom = presentationRooms.find(room=>room.id===roomDetailId);
@@ -2096,7 +2122,7 @@ export function HotelRoomBoard({
               </div>
             ))}
           </dl>
-          </> : <HotelSelectedDateSummary snapshot={snapshot} selectedDate={selectedDate} assigned={presentationOccupied.size} checkIn={boardSummary.checkIn} checkOut={boardSummary.checkOut} />}
+          </> : <HotelSelectedDateSummary snapshot={snapshot} selectedDate={selectedDate} assigned={new Set([...presentationOccupied, ...assignedArrivals.keys()]).size} checkIn={boardSummary.checkIn} checkOut={boardSummary.checkOut} />}
           <nav className="hotel-board-support-links" aria-label="보조 운영 바로가기">
             {!readOnly ? <>
               {arrivalCount > 0 ? <button type="button" data-active aria-controls={`${supportId}-arrival`} onClick={() => revealSupport(arrivalRef.current)}>
@@ -2132,6 +2158,19 @@ export function HotelRoomBoard({
         </div>
 
         <div className="hotel-board-mobile-body flex flex-col gap-5 p-4 sm:p-5 lg:p-6">
+          {assignedArrivals.size > 0 ? <section aria-label="오늘 입실 · 객실 배정 완료" className="min-w-0 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
+            <h3 className="text-base font-extrabold text-text-primary">오늘 입실 · 객실 배정 완료</h3>
+            <p className="mb-3 mt-1 text-xs text-text-secondary">입실 시간 전에도 표시됩니다. 실제 이용중인 반려견과는 별도이며, 도착 후 기존 입실 절차로 처리하세요.</p>
+            <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {[...assignedArrivals].flatMap(([roomId, arrivals]) => arrivals.map(stay => <button type="button" key={stay.id}
+                data-testid={`hotel-assigned-arrival-${stay.id}`}
+                className="min-h-11 min-w-0 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-left"
+                onClick={() => onOpenStay(stay.id)}>
+                <b className="block break-words text-sm">{stay.dogName} · {snapshot.rooms.find(room => room.id === roomId)?.name ?? '객실 확인 필요'}</b>
+                <span className="block text-xs text-indigo-800">{hotelAssignedArrivalLabel(stay)}</span>
+              </button>))}
+            </div>
+          </section> : null}
           {!readOnly && (arrivalCount > 0 || upperArrivalEligible) ? <section data-testid="hotel-room-board-arrival-drop-zone"
             data-arrival-mode={arrivalDropOnly ? "DROP_ONLY" : "ARRIVAL"}
             data-drop-active={arrivalDropOver && upperArrivalEligible || undefined}
