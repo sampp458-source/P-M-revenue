@@ -1,0 +1,77 @@
+{
+  "passed": [
+    "migration installed inside uncommitted outer transaction",
+    "authenticated early/normal/replay/conflict/turnover/permission/atomic SQL matrix",
+    {
+      "case": "concurrent capacity writer blocked by existing guards",
+      "code": "55P03",
+      "elapsedMs": 157
+    },
+    {
+      "case": "concurrent allocation writer blocked by existing guards",
+      "code": "55P03",
+      "elapsedMs": 161
+    },
+    "57014 after check-in: allocation/stay/schedule/audit rolled back",
+    "same request retry after timeout succeeds",
+    "authenticated ordinary hotel and daycare creation/assignment/check-in/check-out",
+    {
+      "case": "existing shared Deluxe check-in/reversal regression",
+      "checks": [
+        {
+          "check_name": "all_members_reversed",
+          "passed": true
+        },
+        {
+          "check_name": "checkin_schedule_restored",
+          "passed": true
+        },
+        {
+          "check_name": "family_booking_preserved",
+          "passed": true
+        },
+        {
+          "check_name": "partial_checkin_blocks_unassign",
+          "passed": true
+        },
+        {
+          "check_name": "partial_member_reversal",
+          "passed": true
+        },
+        {
+          "check_name": "physical_contract_preserved",
+          "passed": true
+        },
+        {
+          "check_name": "request_collision_rejected",
+          "passed": true
+        },
+        {
+          "check_name": "same_request_replay",
+          "passed": true
+        },
+        {
+          "check_name": "stale_or_inactive_rejected",
+          "passed": true
+        },
+        {
+          "check_name": "unassign_after_all_reversed",
+          "passed": true
+        }
+      ]
+    },
+    "guarded migration rollback restores complete public function fingerprint"
+  ],
+  "failed": [],
+  "rolledBack": true,
+  "productionTouched": false,
+  "version": "17.12",
+  "references": {
+    "owners": "0",
+    "hotel_units": "1",
+    "calendars": "1",
+    "types": "1",
+    "mappings": "1",
+    "rooms": "2"
+  }
+}

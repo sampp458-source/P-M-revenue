@@ -1,7 +1,7 @@
 -- NOT EXECUTED. Approved isolated PG17 with matching full schema + existing hotel_qa guard only. Never production.
 -- Clean QA only. All fixtures and mutations are rolled back.
 begin;
-select hotel_qa.assert_isolated_environment();
+select pg_temp.assert_approved_existing_local_runtime();
 
 create temporary table early_check_in_qa_context(
   actor_id uuid,customer_id uuid,dog_id uuid,other_dog_id uuid,
@@ -21,7 +21,8 @@ begin
   select hotel_room.id,hotel_room.room_type_id into room,room_type
   from public.hotel_rooms hotel_room
   join public.hotel_room_types kind on kind.id=hotel_room.room_type_id
-  where hotel_room.is_active and hotel_room.archived_at is null and kind.is_active and kind.archived_at is null
+  where hotel_room.id=current_setting('pnm.qa.room_id')::uuid
+    and hotel_room.is_active and hotel_room.archived_at is null and kind.is_active and kind.archived_at is null
   order by kind.sort_order,hotel_room.sort_order,hotel_room.id limit 1;
   select c.id,st.id into calendar,schedule_type
   from public.operation_calendars c
@@ -77,7 +78,7 @@ begin
 end $$;
 set constraints all immediate;
 set constraints all deferred;
-grant select on early_runtime_qa_context to authenticated;
+grant select on early_runtime_qa_context,early_check_in_qa_context to authenticated;
 create function pg_temp.checkin(p_at timestamptz,p_request uuid default null) returns jsonb language plpgsql as $$
 declare c early_runtime_qa_context%rowtype;
 begin select * into c from early_runtime_qa_context;
@@ -96,9 +97,9 @@ begin
  if s.checked_in_at is distinct from p_at or cap.reserved_from<>coalesce(p_at,c.planned)
    or a.allocated_from<>coalesce(p_at,c.planned) or cap.reserved_until<>'infinity'::timestamptz
    or a.allocated_until<>'infinity'::timestamptz or a.room_id<>(select room_id from early_check_in_qa_context)
-   or schedule.starts_at<>c.planned or schedule.status<>case when p_at is null then 'scheduled' else 'completed' end
-   or (select status from public.long_stay_contracts where id=c.contract)<>case when p_at is null then 'pending' else 'active' end
-   or (select count(*) from public.long_stay_operation_audit_events where request_id=c.request)<>case when p_at is null then 0 else 1 end
+   or schedule.starts_at<>c.planned or schedule.status<>(case when p_at is null then 'scheduled' else 'completed' end)
+   or (select status from public.long_stay_contracts where id=c.contract)<>(case when p_at is null then 'pending' else 'active' end)
+   or (select count(*) from public.long_stay_operation_audit_events where request_id=c.request)<>(case when p_at is null then 0 else 1 end)
    or (select jsonb_agg(to_jsonb(m) order by m.id) from public.long_stay_monthly_occupancies m where m.long_stay_contract_id=c.contract) is distinct from c.monthly_before
  then raise exception 'STOP_EARLY_CHECK_IN_STATE_OR_INVARIANT'; end if;
 end $$;

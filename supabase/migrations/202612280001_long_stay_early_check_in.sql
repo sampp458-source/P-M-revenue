@@ -12,7 +12,7 @@ BEGIN
     OR to_regprocedure('public.prepare_long_stay_early_check_in_internal_v1(uuid,integer,timestamptz,uuid)') IS NOT NULL THEN
     RAISE EXCEPTION 'STOP_LONG_STAY_EARLY_CHECK_IN_BASELINE';
   END IF;
-  IF (SELECT md5(btrim(prosrc)) FROM pg_proc WHERE oid=to_regprocedure('public.complete_hotel_check_in(uuid,integer,timestamptz,uuid)'))
+  IF (SELECT md5(btrim(prosrc,E' \t\n\r')) FROM pg_proc WHERE oid=to_regprocedure('public.complete_hotel_check_in(uuid,integer,timestamptz,uuid)'))
       IS DISTINCT FROM '93457a694ffd6481c06be76edf3b9ac4' THEN
     RAISE EXCEPTION 'STOP_LONG_STAY_EARLY_CHECK_IN_CHILD_DRIFT';
   END IF;

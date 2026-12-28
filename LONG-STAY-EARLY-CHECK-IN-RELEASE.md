@@ -1,5 +1,19 @@
 # Same-day long-stay early check-in — local candidate, NOT deployed
 
+## 2026-12-28 authorized existing-runtime follow-up (supersedes the earlier unavailable-runtime status below)
+
+Explicit authorization received at15:54 KST to resume **only the existing** `pnm-g-local-stage` and conditionally release after verification. Existing stack ID `f2c06f6359dddec641c5f1dcec5f5ae62a0c8d6230bf693fb04b756fffad7af2`, PG system identifier `7723502464505669000`, same data-directory inode31137017, loopback PG17.12. No new DB, stack, container, port allocation or initialization. No other DB clients at preflight. Other stacks stayed stopped.
+
+Actual PostgreSQL migration installation and business tests now passed, all inside an outer transaction with final ROLLBACK. Evidence: `supabase/qa/long-stay-early-check-in/pg17-result.json`, reusable runner and `ordinary-daycare.sql`. The existing synthetic account was selected only from known `g-/gate-g-…@example.invalid` fixtures; activation/owner role and synthetic Deluxe rooms/types existed only within the transaction and were rolled back. Existing public rows, profile/membership/room values, local project configuration and complete public function fingerprint matched afterward. Existing stack was stopped again, readiness unavailable, same data inode retained.
+
+Passed actual DB cases: explicit14 same-day early check-in and infinity preservation, prior15 entry, same-request replay/different-request rejection, 14–14:30 conflict with no mutation, end-at14 turnover, authenticated-role entry, missing identity/private helper denial, forced downstream rollback; concurrent capacity and allocation INSERTs blocked by original guards with55P03 (~157/161ms);57014 after mutation rolls back then identical request retry succeeds; ordinary hotel and daycare create/assign/check-in/check-out; shared Deluxe existing check-in/reversal suite10 assertions; source-guarded code rollback restores complete function fingerprint. No production writes occurred in these tests.
+
+Found and corrected before release: PostgreSQL `btrim(text)` only trims spaces, whereas the previous source observation used JS/Python-style whitespace trim. The child-source preflight now explicitly trims space/tab/LF/CR, matching the observed production body without weakening its exact hash check. Fixture-only corrections included known local role/configuration setup, SQL CASE parentheses, the documented daycare `operationScheduleId` response field, and ambiguity handling scoped solely to the existing QA anonymous block.
+
+Environment distinction: this is native PG17.12 versus production17.6; the local center adapter has additional restrictive `pnm_access` RLS and a configurable daycare-type ID. We preserved these guards and used its exact configured synthetic type transactionally; this does not assert every policy equals production. No deployed policy or role change is part of the hotfix. Concurrency evidence is competing writer blocked while the check-in transaction holds the existing locks; it is not a committed two-winner race or exhaustive interleaving proof. Browser/production preflight, exact live source and rollback reserve, deployment and target recheck remain required before any real check-in.
+
+Frontend87 unique tests remain the prior result; only the5 affected migration-source checks and type/scoped lint were rerun after the SQL preflight correction. No new frontend implementation was added in this follow-up.
+
 Production base: `8d056c0863d1686bdb34d771914e279ac2d21543`.
 Parent correction: `783f771351b3e01b75af272190a40de5d39d97a7` (allocation-time error explanation).
 No production writes, check-in, migration, push or deployment in this task. Daejeon worktree preserved.
