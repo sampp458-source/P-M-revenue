@@ -134,6 +134,30 @@ afterEach(() => {
 });
 
 describe("Long Stay explicit first physical start", () => {
+  it("submits an explicit early arrival through the original check-in entry exactly once", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-13T15:30:00+09:00"));
+    const value = contract({ hotelStayId: "stay-1", monthlyState: "active",
+      monthlyOccupancy: { id: "month-1", status: "confirmed", roomTypeId: "deluxe", roomId: "deluxe-5",
+        plannedOccupiedFrom: "2026-08-13T06:00:00Z", plannedOccupiedUntilExclusive: "2026-09-01T00:00:00Z", billingSourceId: "month-1" },
+    });
+    repositoryMocks.getLongStayHotelVersion.mockResolvedValue(4);
+    repositoryMocks.completeLongStayCheckIn.mockResolvedValue({ ...value, status: "active", checkedInAt: "2026-08-13T05:00:00Z" });
+    renderPanel(value);
+    fireEvent.click(await screen.findByRole("button", { name: "입실" }));
+    expect(screen.getByText(/같은 날 예약보다 일찍 입실하면/)).not.toBeNull();
+    fireEvent.change(screen.getByLabelText(/입실 시각/), { target: { value: "2026-08-13T14:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    await waitFor(() => expect(repositoryMocks.completeLongStayCheckIn).toHaveBeenCalledTimes(1));
+    expect(repositoryMocks.completeLongStayCheckIn).toHaveBeenCalledWith(expect.objectContaining({
+      contractId: "contract-1", expectedContractVersion: 1, expectedStayVersion: 4,
+      completedAt: "2026-08-13T05:00:00.000Z",
+    }), expect.any(String));
+    expect(repositoryMocks.confirmLongStayMonth).not.toHaveBeenCalled();
+    expect(repositoryMocks.setLongStayPlannedCheckout).not.toHaveBeenCalled();
+    expect(repositoryMocks.reverseLongStayCompletion).not.toHaveBeenCalled();
+  });
+
   it("keeps an earlier actual check-in unchanged when the server rejects its allocation interval", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-08-13T15:30:00+09:00"));

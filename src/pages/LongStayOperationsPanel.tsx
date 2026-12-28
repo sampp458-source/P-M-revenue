@@ -650,6 +650,7 @@ export function LongStayOperationsPanel({
               </>
             ) : null}
             {["checkin", "leave", "return", "checkout"].includes(action.kind) ? <Field label={action.kind === "leave" ? "외출 시각" : action.kind === "return" ? "복귀 시각" : action.kind === "checkout" ? "실제 퇴실 시각" : "입실 시각"} required><Input type="datetime-local" value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} /></Field> : null}
+            {action.kind === "checkin" ? <p className="text-xs text-text-secondary">같은 날 예약보다 일찍 입실하면 충돌 확인 후 같은 객실의 사용 시작만 앞당깁니다. 예정 일정과 퇴실 조건은 유지됩니다.</p> : null}
             {action.kind === "leave" ? (
               <div className="space-y-3 rounded-2xl border border-border p-4">
                 <strong className="text-sm text-text-primary">객실 처리</strong>
