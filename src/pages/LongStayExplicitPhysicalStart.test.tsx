@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LongStayMonthContractProjection } from "../platform/longStayHotelContract";
+import { toLongStayRepositoryError } from "../platform/longStayHotelRepository";
 import {
   firstPhysicalStartDateDefault,
   LongStayOperationsPanel,
@@ -133,6 +134,34 @@ afterEach(() => {
 });
 
 describe("Long Stay explicit first physical start", () => {
+  it("keeps an earlier actual check-in unchanged when the server rejects its allocation interval", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-13T15:30:00+09:00"));
+    const value = contract({ hotelStayId: "stay-1", monthlyState: "active",
+      monthlyOccupancy: { id: "month-1", status: "confirmed", roomTypeId: "deluxe", roomId: "deluxe-5",
+        plannedOccupiedFrom: "2026-08-13T06:00:00Z", plannedOccupiedUntilExclusive: "2026-09-01T00:00:00Z", billingSourceId: "month-1" },
+    });
+    repositoryMocks.getLongStayHotelVersion.mockResolvedValue(4);
+    repositoryMocks.completeLongStayCheckIn.mockRejectedValueOnce(toLongStayRepositoryError({
+      code: "23514",
+      message: "입실 완료 전에 해당 시각의 실제 호실 배정이 필요합니다.",
+    }));
+    renderPanel(value);
+    fireEvent.click(await screen.findByRole("button", { name: "입실" }));
+    fireEvent.change(screen.getByLabelText(/입실 시각/), { target: { value: "2026-08-13T14:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(await screen.findByText("선택한 입실 시각에 객실이 배정되어 있지 않습니다. 예약의 객실 사용 시작 시각과 실제 입실 시각을 확인해 주세요.")).not.toBeNull();
+    expect(repositoryMocks.completeLongStayCheckIn).toHaveBeenCalledTimes(1);
+    expect(repositoryMocks.completeLongStayCheckIn).toHaveBeenCalledWith(expect.objectContaining({
+      contractId: "contract-1", expectedContractVersion: 1, expectedStayVersion: 4,
+      completedAt: "2026-08-13T05:00:00.000Z",
+    }), expect.any(String));
+    expect((screen.getByLabelText(/입실 시각/) as HTMLInputElement).value).toBe("2026-08-13T14:00");
+    expect(repositoryMocks.confirmLongStayMonth).not.toHaveBeenCalled();
+    expect(repositoryMocks.setLongStayPlannedCheckout).not.toHaveBeenCalled();
+    expect(repositoryMocks.reverseLongStayCompletion).not.toHaveBeenCalled();
+  });
+
   it("uses the selected business date as an editable, visible first-runtime boundary", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-08-13T12:00:00+09:00"));

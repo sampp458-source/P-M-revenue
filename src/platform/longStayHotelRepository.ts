@@ -65,6 +65,14 @@ export function toLongStayRepositoryError(error: RpcErrorLike) {
     );
   }
   if (code === "23514") {
+    if (error.message === "입실 완료 전에 해당 시각의 실제 호실 배정이 필요합니다.") {
+      return new LongStayRepositoryError(
+        "선택한 입실 시각에 객실이 배정되어 있지 않습니다. 예약의 객실 사용 시작 시각과 실제 입실 시각을 확인해 주세요.",
+        "validation",
+        code,
+        error,
+      );
+    }
     return new LongStayRepositoryError(
       "현재 객실 수용 가능 범위를 초과했습니다. 다른 객실을 확인해 주세요.",
       "capacity_conflict",
